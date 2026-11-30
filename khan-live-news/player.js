@@ -30,6 +30,7 @@
       gotLatest = true;
       if (info.updated && lastUpdated && info.updated < lastUpdated) return;   // an older copy: ignore
       lastUpdated = info.updated || lastUpdated;
+      freshness();
       pendingSha = info.sha;
       var from = info.sha ? baseFor(info.sha) : latestBase;
       (info.episodes || []).slice(-MAX_EPISODES).forEach(function (id) {
@@ -310,7 +311,7 @@
     var studio = el("div", "studio", '<div class="sky"></div>');
     root.appendChild(studio);
     root.appendChild(el("div", "bug", '<div class="k">KLN</div><div class="t">KHAN LIVE NEWS<small>HOT LIST DESK</small></div>'));
-    var cb = el("div", "clockbox", '<div class="pill"><i></i>LIVE</div><div class="clock"></div>'); root.appendChild(cb);
+    var cb = el("div", "clockbox", '<div class="pill"><i></i><span class="livetxt">LIVE</span></div><div class="clock"></div>'); root.appendChild(cb);
     stageEl = el("div", "stage"); root.appendChild(stageEl);
     var l3 = el("div", "l3"); avEl = el("div", "av", '<span>KLN</span><div class="eq"><b></b><b></b><b></b><b></b></div>');
     var bars = el("div", "bars"); strapEl = el("div", "strap"); nameEl = el("div", "name"); topicEl = el("div", "topic");
@@ -326,6 +327,17 @@
     var clock = cb.querySelector(".clock");
     setInterval(function () { var d = new Date(); clock.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); tm.textContent = d.toLocaleTimeString(); }, 1000);
   }
+
+  // The LIVE badge tells the truth: how old is the newest data this viewer has?
+  function freshness() {
+    var pill = root && root.querySelector(".pill"), txt = pill && pill.querySelector(".livetxt");
+    if (!txt) return;
+    var age = lastUpdated ? (Date.now() - Date.parse(lastUpdated)) / 1000 : 1e9;
+    if (age < 150) { txt.textContent = "LIVE"; pill.style.background = ""; pill.title = "updated " + Math.round(age) + "s ago"; }
+    else if (age < 900) { txt.textContent = "DELAYED " + Math.round(age / 60) + "M"; pill.style.background = "#b26b00"; }
+    else { txt.textContent = lastUpdated ? "OFF AIR" : "CONNECTING"; pill.style.background = "#555"; }
+  }
+  setInterval(freshness, 5000);
 
   function setTicker(items) { if (items.length && runEl) runEl.textContent = items.join("     ◆     "); }
   function setWall(show) {
